@@ -303,7 +303,73 @@ for (int i = 0; i < n; i++) {
 }
 return result;
 }
+// returns the squared magnitude of one element
+double magSq(Matrix& m, int r, int c) {
+    double re = m.getRealVal(r, c);
+    double im = m.getImagVal(r, c);
+    return re*re + im*im;
+}
 
+Matrix det(Matrix m){
+    int sign = 1, pivot_row=0;
+    double real_placeH, imag_placeH, detR=0, detI=0;
+
+    for(int i=0;i<m.getCols();i++){
+        double pivot=0;
+        pivot_row = i;
+        for(int j=i; j<m.getRows(); j++){// get the largest magnitude in the column(pivot)
+            if(magSq(m, j, i) > pivot){
+                pivot = magSq(m, j, i);
+                pivot_row = j;
+            }
+        }
+        if (pivot < 1e-18) {//if the pivot==0 that means there is zero element is the diagonal so det is 0
+            return Matrix(1, 1);   // a  1x1 matrix is 0 by default
+        }
+        if(pivot_row!=i){
+            for(int x=i; x<m.getCols();x++){
+                real_placeH=m.getRealVal(i,x);
+                imag_placeH=m.getImagVal(i,x);
+                m.setRealVal(i,x,m.getRealVal(pivot_row,x));
+                m.setImagVal(i,x,m.getImagVal(pivot_row,x));
+                m.setRealVal(pivot_row,x,real_placeH);
+                m.setImagVal(pivot_row,x,imag_placeH);
+            }
+            sign = -sign;
+        }
+        double pr = m.getRealVal(i, i);   // pivot real part
+        double pi = m.getImagVal(i, i);   // pivot imaginary part
+        double denominator, MI, MR, updatedRV, updatedIV;
+        double TR, TI;//target real&imaginary
+        for (int y=i+1; y<m.getRows(); y++){
+            TR = m.getRealVal(y,i);
+            TI = m.getImagVal(y,i);
+            denominator = (pr*pr)+(pi*pi);
+            MR = (TR*pr + TI*pi)/denominator;
+            MI = (TI*pr - TR*pi)/denominator;
+            for (int x=i; x<m.getCols(); x++){// elimination loop
+                updatedRV = MR*m.getRealVal(i,x) - MI*m.getImagVal(i,x);
+                updatedIV = MR*m.getImagVal(i,x) + MI*m.getRealVal(i,x);
+                m.setRealVal(y,x,m.getRealVal(y,x)-updatedRV);
+                m.setImagVal(y,x,m.getImagVal(y,x)-updatedIV);
+            }
+        }
+    }
+    detR = m.getRealVal(0,0);
+    detI = m.getImagVal(0,0);
+    for(int f=1; f<m.getRows(); f++){
+        real_placeH = detR;
+        imag_placeH = detI;
+        detR = (real_placeH*m.getRealVal(f,f)) - (imag_placeH*m.getImagVal(f,f));
+        detI = (real_placeH*m.getImagVal(f,f)) + (imag_placeH*m.getRealVal(f,f));
+    }
+    detR = detR*sign;
+    detI = detI*sign;
+    Matrix detM;
+    detM.setRealVal(0,0,detR);
+    detM.setImagVal(0,0,detI);
+    return detM;
+}
 string operation;
 int main() {
 string input;
@@ -331,7 +397,10 @@ else if (operation == "/"){printMatrix(div(_1, _2));}
 else if (operation == "^"){printMatrix(power(_1, int (stod(input))));}
 else if (operation == "T"){printMatrix(trans(_1));}
 else if (operation == "I"){printMatrix(inv(_1));}
-//else if (operation == "D"){printMatrix(det(_1));}
+else if (operation == "D"){
+        if (_1.getRows() != _1.getCols()){cout << "Error" << endl;}
+        else{printMatrix(det(_1));}
+    }
 else {cout << "Error" << endl;}
 return 0;
 }
