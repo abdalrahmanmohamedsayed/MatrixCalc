@@ -168,4 +168,6 @@ int main() {
     //else if (operation == "T"){printMatrix(trans(_1));}
     //else if (operation == "I"){printMatrix(inv(_1));}
     //else if (operation == "D"){printMatrix(det(_1));}
-    else {cout << "Error" << endl; return 0;}
+    else {cout << "Error" << endl;}
+    return 0;
+}
