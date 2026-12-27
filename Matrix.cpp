@@ -29,7 +29,7 @@ double invrealval,invimagval;
 
 double invval(double real, double imag) {
 double mag = magnitude(real, imag);
-if (mag < 1e-24) {   //  this means z < 1e-12
+if (mag < 1e-24) {   //this means |z| < 1e-12
     return 0; // Handle division by zero
 }
 else {
@@ -86,9 +86,21 @@ void cleanUp(Matrix& m) {
     }
 }
 
+// Gauss-Jordan
+int findPivot(const Matrix& m, int col) {
+    int index = col;
+    for (int row = col + 1; row < m.getRows(); row++) {
+        if (magnitude(m.getRealVal(row, col), m.getImagVal(row, col)) >
+            magnitude(m.getRealVal(index, col), m.getImagVal(index, col))) {
+            index = row;
+        }
+    }
+    return index;
+}
+
 Matrix inv(Matrix matrix) {
     if (matrix.getRows() != matrix.getCols() || matrix.getRows() == 0) {
-        return Matrix(); //  Not a square matrix
+        return Matrix(); // Error
     }
     int n = matrix.getRows();
     Matrix result(n, n);
@@ -97,18 +109,7 @@ Matrix inv(Matrix matrix) {
     }
 
     for (int colomn = 0; colomn < n; colomn++) {
-        // 1. pivot
-        int index = colomn;
-        double maxmag = magnitude(matrix.getRealVal(colomn, colomn), matrix.getImagVal(colomn, colomn));
-        for (int row = colomn + 1; row < n; row++) {
-            double mag = magnitude(matrix.getRealVal(row, colomn), matrix.getImagVal(row, colomn));
-            if (mag > maxmag) {
-                maxmag = mag;
-                index = row;
-            }
-        }
-
-
+        int index = findPivot(matrix, colomn);
         if (!invval(matrix.getRealVal(index, colomn), matrix.getImagVal(index, colomn))) {
             return Matrix();
         }
@@ -132,28 +133,35 @@ Matrix inv(Matrix matrix) {
     return result;
 }
 
+double round4(double x) {
+    if (x > 1e11 || x < -1e11) { return x; } 
+    double shifted = x * 10000;
+    shifted += (shifted < 0) ? -0.5 : 0.5;
+    return (long long)shifted / 10000.0;
+}
+
 void printMatrix(const Matrix& matrix) {
+cout.precision(15);
 if(matrix.getRows() == 0){cout << "Error" << endl;}
 else{
 for (int i=0 ; i<matrix.getRows(); i++){
     for (int j=0; j<matrix.getCols(); j++){
-        if (matrix.getRealVal(i,j) == 0 && matrix.getImagVal(i,j) == 0) {
+        double re = round4(matrix.getRealVal(i,j));
+        double im = round4(matrix.getImagVal(i,j));
+        if (re == 0 && im == 0) {
             cout << "0 ";
         }
-        else if (matrix.getRealVal(i,j) == 0) {
-            cout << matrix.getImagVal(i,j) << "i" << " ";
+        else if (re == 0) {
+            cout << im << "i ";
         }
-        else if (matrix.getImagVal(i,j) == 0) {
-            cout << matrix.getRealVal(i,j) << " ";
+        else if (im == 0) {
+            cout << re << " ";
         }
-        else if(matrix.getImagVal(i,j) < 0) {
-            cout << matrix.getRealVal(i,j) << "-" << -matrix.getImagVal(i,j) << "i" << " ";
-        }
-        else if(matrix.getImagVal(i,j) > 0 && matrix.getRealVal(i,j) != 0) {
-            cout << matrix.getRealVal(i,j) << "+" << matrix.getImagVal(i,j) << "i" << " ";
+        else if (im < 0) {
+            cout << re << "-" << -im << "i ";
         }
         else {
-            cout << matrix.getImagVal(i,j) << "i" << " ";
+            cout << re << "+" << im << "i ";
         }
     }
     cout << "\n";
@@ -303,77 +311,41 @@ for (int i = 0; i < n; i++) {
 }
 return result;
 }
-// returns the squared magnitude of one element
-double magSq(Matrix& m, int r, int c) {
-    double re = m.getRealVal(r, c);
-    double im = m.getImagVal(r, c);
-    return re*re + im*im;
-}
 
-Matrix det(Matrix m){
-    int sign = 1, pivot_row=0;
-    double real_placeH, imag_placeH, detR=0, detI=0;
 
-    for(int i=0;i<m.getCols();i++){
-        double pivot=0;
-        pivot_row = i;
-        for(int j=i; j<m.getRows(); j++){// get the largest magnitude in the column(pivot)
-            if(magSq(m, j, i) > pivot){
-                pivot = magSq(m, j, i);
-                pivot_row = j;
-            }
-        }
-        if (pivot < 1e-18) {//if the pivot==0 that means there is zero element is the diagonal so det is 0
-            return Matrix(1, 1);   // a  1x1 matrix is 0 by default
-        }
-        if(pivot_row!=i){
-            for(int x=i; x<m.getCols();x++){
-                real_placeH=m.getRealVal(i,x);
-                imag_placeH=m.getImagVal(i,x);
-                m.setRealVal(i,x,m.getRealVal(pivot_row,x));
-                m.setImagVal(i,x,m.getImagVal(pivot_row,x));
-                m.setRealVal(pivot_row,x,real_placeH);
-                m.setImagVal(pivot_row,x,imag_placeH);
-            }
-            sign = -sign;
-        }
-        double pr = m.getRealVal(i, i);   // pivot real part
-        double pi = m.getImagVal(i, i);   // pivot imaginary part
-        double denominator, MI, MR, updatedRV, updatedIV;
-        double TR, TI;//target real&imaginary
-        for (int y=i+1; y<m.getRows(); y++){
-            TR = m.getRealVal(y,i);
-            TI = m.getImagVal(y,i);
-            denominator = (pr*pr)+(pi*pi);
-            MR = (TR*pr + TI*pi)/denominator;
-            MI = (TI*pr - TR*pi)/denominator;
-            for (int x=i; x<m.getCols(); x++){// elimination loop
-                updatedRV = MR*m.getRealVal(i,x) - MI*m.getImagVal(i,x);
-                updatedIV = MR*m.getImagVal(i,x) + MI*m.getRealVal(i,x);
-                m.setRealVal(y,x,m.getRealVal(y,x)-updatedRV);
-                m.setImagVal(y,x,m.getImagVal(y,x)-updatedIV);
-            }
-        }
+Matrix det(Matrix m) {
+    if (m.getRows() != m.getCols() || m.getRows() == 0) {
+        return Matrix(); // Error
     }
-    detR = m.getRealVal(0,0);
-    detI = m.getImagVal(0,0);
-    for(int f=1; f<m.getRows(); f++){
-        real_placeH = detR;
-        imag_placeH = detI;
-        detR = (real_placeH*m.getRealVal(f,f)) - (imag_placeH*m.getImagVal(f,f));
-        detI = (real_placeH*m.getImagVal(f,f)) + (imag_placeH*m.getRealVal(f,f));
+    double detR = 1, detI = 0;
+    for (int i = 0; i < m.getRows(); i++) {
+        int index = findPivot(m, i);
+        if (!invval(m.getRealVal(index, i), m.getImagVal(index, i))) {
+            return Matrix(1, 1); //det is 0
+        }
+        if (index != i) {
+            swapRows(m, i, index);
+            detR = -detR; // a swap flips the sign
+            detI = -detI;
+        }
+        for (int y = i + 1; y < m.getRows(); y++) {
+            subtractRow(m, y, i, realnummult(y, i, m), imagnummult(y, i, m));
+        }
+        double oldR = detR;
+        detR = oldR * m.getRealVal(i, i) - detI * m.getImagVal(i, i);
+        detI = oldR * m.getImagVal(i, i) + detI * m.getRealVal(i, i);
     }
-    detR = detR*sign;
-    detI = detI*sign;
-    Matrix detM;
-    detM.setRealVal(0,0,detR);
-    detM.setImagVal(0,0,detI);
+    Matrix detM(1, 1);
+    detM.setRealVal(0, 0, detR);
+    detM.setImagVal(0, 0, detI);
+    cleanUp(detM);
     return detM;
 }
+
 string operation;
 int main() {
 string input;
-//input1    
+//input1
 getline(cin, input);
 Matrix _1 = parser(input);
 Matrix _2;
@@ -381,9 +353,9 @@ Matrix _2;
 cin >> operation;
 
 //input2
-if (operation == "+" || operation == "-" || operation == "*" || operation == "/"){ 
-getline(cin >> ws, input);
-_2 = parser(input);
+if (operation == "+" || operation == "-" || operation == "*" || operation == "/"){
+    getline(cin >> ws, input);
+    _2 = parser(input);
 }
 else if (operation == "^"){
     cin >> input;
@@ -394,13 +366,10 @@ if (operation == "+"){printMatrix(sum(_1, _2));}
 else if (operation == "-"){printMatrix(sub(_1, _2));}
 else if (operation == "*"){printMatrix(multiply(_1, _2));}
 else if (operation == "/"){printMatrix(div(_1, _2));}
-else if (operation == "^"){printMatrix(power(_1, int (stod(input))));}
+else if (operation == "^"){printMatrix(power(_1, int(stod(input))));}
 else if (operation == "T"){printMatrix(trans(_1));}
 else if (operation == "I"){printMatrix(inv(_1));}
-else if (operation == "D"){
-        if (_1.getRows() != _1.getCols()){cout << "Error" << endl;}
-        else{printMatrix(det(_1));}
-    }
+else if (operation == "D"){printMatrix(det(_1));}
 else {cout << "Error" << endl;}
 return 0;
 }
