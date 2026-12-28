@@ -1,7 +1,23 @@
+// Windows gives a program 1 MB of stack, which is too small for these matrices: ask for 16 MB
+#ifdef _MSC_VER
+#pragma comment(linker, "/STACK:16777216")
+#elif defined(_WIN32)
+asm(".section .drectve\n\t.ascii \" -stack 16777216\"\n\t.text");
+#endif
+
 #include <cmath>
 #include <iostream>
 #include <string>
-#include "matrix_operations.h"
+// Keep next to Matrix.cpp.
+#define main matrix_program_main
+#include "Matrix.cpp"
+#undef main
+#include <cmath>
+
+// Adapters: an empty (0x0) result means the operation failed.
+bool multiply(const Matrix& a, const Matrix& b, Matrix& out) { out = multiply(a, b); return out.getRows() != 0; }
+bool inverse(const Matrix& a, Matrix& out) { out = inv(a); return out.getRows() != 0; }
+bool divideMatrices(const Matrix& a, const Matrix& b, Matrix& out) { out = div(a, b); return out.getRows() != 0; }
 
 bool matrixEquals(const Matrix& actual, const Matrix& expected, double tolerance = 1e-9) {
     if (actual.getRows() != expected.getRows() || actual.getCols() != expected.getCols()) return false;
