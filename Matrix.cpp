@@ -142,7 +142,7 @@ double round4(double x) {
 
 void printMatrix(const Matrix& matrix) {
 cout.precision(15);
-if(matrix.getRows() == 0){cout << "Error" << endl;}
+if(matrix.getRows() == 0){cout << "ERROR" << endl;}
 else{
 for (int i=0 ; i<matrix.getRows(); i++){
     for (int j=0; j<matrix.getCols(); j++){
@@ -370,6 +370,6 @@ else if (operation == "^"){printMatrix(power(_1, int(stod(input))));}
 else if (operation == "T"){printMatrix(trans(_1));}
 else if (operation == "I"){printMatrix(inv(_1));}
 else if (operation == "D"){printMatrix(det(_1));}
-else {cout << "Error" << endl;}
+else {cout << "ERROR" << endl;}
 return 0;
 }
